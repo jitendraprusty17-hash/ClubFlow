@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sign in · ClubFlow</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/clubflow.css') }}">
+</head>
+<body>
+  <div class="cf-auth-shell">
+    <div class="cf-auth-card {% if not demo_login_enabled %}is-single{% endif %}">
+      <div class="cf-auth-form-pane">
+        <div class="cf-auth-brand">
+          <div class="cf-auth-brand-left">
+            <div class="cf-blob-mini" aria-hidden="true"></div>
+            <span>ClubFlow</span>
+          </div>
+          <a href="{{ url_for('root') }}" class="cf-link-btn" style="font-size: 12px;">← Home</a>
+        </div>
+        <span class="cf-eyebrow">College Finance Workspace</span>
+        <h1>Welcome back</h1>
+        <p>Sign in with your email or username to access your assigned club dashboard.</p>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+          {% if messages %}
+            {% for category, message in messages %}
+              <div class="cf-auth-alert is-{{ category }}" role="alert">{{ message }}</div>
+            {% endfor %}
+          {% endif %}
+        {% endwith %}
+
+        <form method="post" action="{{ url_for('auth.login', next=request.args.get('next', '')) }}" data-loading="Signing in…">
+          <div class="cf-field" style="margin-bottom: 14px;">
+            <label for="login-identifier">Email or username</label>
+            <input
+              id="login-identifier"
+              name="identifier"
+              type="text"
+              class="cf-input"
+              placeholder="you@college.edu or username"
+              value="{{ identifier or '' }}"
+              autocomplete="username"
+              required
+            >
+          </div>
+
+          <div class="cf-field">
+            <label for="login-password">Password</label>
+            <div class="cf-password-wrap">
+              <input
+                id="login-password"
+                name="password"
+                type="password"
+                class="cf-input"
+                placeholder="Enter your password"
+                autocomplete="current-password"
+                required
+              >
+              <button type="button" class="cf-password-toggle" data-toggle-password="login-password">Show</button>
+            </div>
+          </div>
+
+          <div class="cf-auth-options">
+            <label>
+              <input type="checkbox" name="remember_me">
+              Remember me
+            </label>
+            <a href="{{ url_for('auth.forgot_password') }}">Forgot password?</a>
+          </div>
+
+          <button type="submit" class="cf-btn cf-btn-primary cf-btn-full">
+            Sign in →
+          </button>
+        </form>
+      </div>
+
+      {% if demo_login_enabled %}
+      <div class="cf-demo-pane">
+        <div>
+          <span class="cf-eyebrow">Local Testing Access</span>
+          <h2>Demo Role Sign-In</h2>
+          <p style="margin-top: 6px; color: var(--cf-muted); font-size: 13px;">
+            Choose a club and role to test the complete ClubFlow workflow. Demo accounts are strictly for local testing—never use them in production.
+          </p>
+        </div>
+
+        {% for club_name in ['Tech Innovators Club', 'Cultural Arts Club'] %}
+        <div class="cf-demo-club">
+          <div class="cf-demo-club-head">
+            <strong>{{ club_name }}</strong>
+            <span>3 roles</span>
+          </div>
+          <div class="cf-demo-grid">
+            {% for acc in demo_accounts if acc.club == club_name %}
+            <form method="post" action="{{ url_for('auth.demo_login') }}">
+              <input type="hidden" name="email" value="{{ acc.email }}">
+              <button type="submit" class="cf-demo-btn">
+                <strong>{{ acc.role }}</strong>
+                <small>
+                  {% if acc.role == 'Coordinator' %}Maker{% elif acc.role == 'Sub-Coordinator' %}Checker{% else %}Approver{% endif %}
+                </small>
+              </button>
+            </form>
+            {% endfor %}
+          </div>
+        </div>
+        {% endfor %}
+
+        <p class="cf-demo-note">
+          Each club is strictly isolated: Faculty and Sub-Coordinators only see records belonging to their assigned club, and Coordinators only see their own requests.
+        </p>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+  <script src="{{ url_for('static', filename='js/clubflow.js') }}"></script>
+</body>
+</html>

@@ -1,0 +1,211 @@
+{% extends "base.html" %}
+{% block title %}Expense Receipts{% endblock %}
+{% block breadcrumb %}Expense Receipts{% endblock %}
+
+{% block content %}
+<section class="cf-page-heading">
+  <div>
+    <span class="cf-eyebrow">Receipt Control Center · {{ current_user.club }}</span>
+    <h1>Expense Receipts</h1>
+    <p>Validate uploaded receipts, file signatures, matching amounts, future-date prevention, and duplicate fingerprints.</p>
+  </div>
+  <span class="cf-badge-chip">{{ expenses | length }} receipt{{ '' if (expenses | length) == 1 else 's' }}</span>
+</section>
+
+<div class="cf-audit-checks-bar">
+  <div>
+    <span>Accepted File Types</span>
+    <strong>PDF · JPG · JPEG · PNG · WEBP</strong>
+  </div>
+  <div>
+    <span>Maximum Upload Size</span>
+    <strong>10 MB (Signature Verified)</strong>
+  </div>
+  <div>
+    <span>Duplicate Protection</span>
+    <strong style="color: var(--cf-green);">SHA-256 + Metadata Check</strong>
+  </div>
+</div>
+
+<div class="cf-filter-bar">
+  {% for st in ['', 'Pending Verification', 'Verified', 'Correction Required'] %}
+    <a href="{{ url_for('expenses.list_expenses', status=st) if st else url_for('expenses.list_expenses') }}"
+       class="cf-filter-pill {% if status_filter == st %}is-active{% endif %}">
+      {{ st if st else 'All' }}
+    </a>
+  {% endfor %}
+</div>
+
+{% if expenses %}
+  <div class="cf-list-stack">
+    {% for exp in expenses %}
+    <article class="cf-request-row">
+      <div class="cf-request-top">
+        <div>
+          <span class="cf-eyebrow" style="margin-bottom: 2px;">
+            <a href="{{ url_for('budgets.detail', request_id=exp.request_id) }}">
+              {{ exp.budget_request.event_name if exp.budget_request else 'Request' }}
+            </a>
+          </span>
+          <h3>{{ exp.expense_name }}</h3>
+        </div>
+        <span class="cf-status {{ exp.verification_status | status_slug }}">{{ exp.verification_status }}</span>
+      </div>
+
+      <div class="cf-request-meta">
+        <span>Category <strong>{{ exp.category }}</strong></span>
+        <span>Amount <strong>{{ exp.amount | currency }}</strong></span>
+        <span>Date <strong>{{ exp.expense_date | fmt_date }}</strong></span>
+        <span>Vendor <strong>{{ exp.vendor_name }}</strong></span>
+        <span>Receipt # <strong>{{ exp.receipt_number }}</strong></span>
+        <span>File <strong>{{ exp.receipt_file_name }}</strong></span>
+      </div>
+
+      {% if exp.description %}
+        <p class="cf-request-desc">{{ exp.description }}</p>
+      {% endif %}
+
+      {% if exp.verification_remarks %}
+        <div class="cf-remarks-box" style="margin-top: 0;">
+          <strong>Verification remarks:</strong> {{ exp.verification_remarks }}
+          {% if exp.verifier %}
+            <span style="font-size: 11px; color: var(--cf-muted);"> — {{ exp.verifier.name }} ({{ exp.verified_at | fmt_dt }})</span>
+          {% endif %}
+        </div>
+      {% endif %}
+
+      <div class="cf-request-footer">
+        <a href="{{ url_for('expenses.download_receipt', expense_id=exp.id) }}" target="_blank" class="cf-btn cf-btn-secondary cf-btn-sm">
+          View / Download Receipt ↗
+        </a>
+        <div class="cf-actions-row">
+          {% if can_verify_map.get(exp.id) %}
+            <button type="button"
+                    class="cf-btn cf-btn-danger cf-btn-sm"
+                    data-return-expense
+                    data-action="{{ url_for('expenses.return_expense', expense_id=exp.id) }}"
+                    data-label="{{ exp.expense_name }} ({{ exp.receipt_number }})"
+                    data-next="expenses">
+              ↩ Return for Correction
+            </button>
+            <form method="post" action="{{ url_for('expenses.verify_expense', expense_id=exp.id) }}" style="display: inline;">
+              <input type="hidden" name="next" value="expenses">
+              <button type="submit" class="cf-btn cf-btn-success cf-btn-sm">✓ Verify Receipt</button>
+            </form>
+          {% elif can_revise_map.get(exp.id) %}
+            <button type="button"
+                    class="cf-btn cf-btn-primary cf-btn-sm"
+                    data-edit-expense
+                    data-action="{{ url_for('expenses.resubmit_expense', expense_id=exp.id) }}"
+                    data-name="{{ exp.expense_name }}"
+                    data-category="{{ exp.category }}"
+                    data-amount="{{ '%.2f'|format(exp.amount) }}"
+                    data-date="{{ exp.expense_date.isoformat() }}"
+                    data-vendor="{{ exp.vendor_name }}"
+                    data-receipt-number="{{ exp.receipt_number }}"
+                    data-description="{{ exp.description }}"
+                    data-next="expenses">
+              ↻ Edit &amp; Resubmit
+            </button>
+          {% endif %}
+        </div>
+      </div>
+    </article>
+    {% endfor %}
+  </div>
+{% else %}
+  <div class="cf-empty">
+    <div class="cf-empty-icon">▧</div>
+    <h3>No expense receipts found</h3>
+    <p>Once a budget request is approved and the Coordinator uploads an expense receipt, it will appear here.</p>
+  </div>
+{% endif %}
+
+<!-- Return Receipt Modal -->
+<div class="cf-modal-backdrop" id="return-expense-modal" role="dialog" aria-modal="true">
+  <div class="cf-modal cf-modal-sm">
+    <form method="post" id="cf-return-expense-form" action="" data-loading="Returning…">
+      <input type="hidden" name="next" value="expenses">
+      <div class="cf-modal-header">
+        <div>
+          <span class="cf-eyebrow">Receipt Review</span>
+          <h2>Return for Correction</h2>
+          <p id="cf-return-expense-label">Receipt</p>
+        </div>
+        <button type="button" class="cf-modal-close" data-close-modal="return-expense-modal" aria-label="Close">×</button>
+      </div>
+      <div class="cf-modal-body">
+        <div class="cf-field">
+          <label for="return-remarks">Mandatory correction reason *</label>
+          <textarea id="return-remarks" name="remarks" class="cf-textarea" placeholder="Explain clearly what needs to be fixed on the receipt" required></textarea>
+        </div>
+      </div>
+      <div class="cf-modal-footer">
+        <button type="button" class="cf-btn cf-btn-secondary" data-close-modal="return-expense-modal">Cancel</button>
+        <button type="submit" class="cf-btn cf-btn-danger">Return Receipt</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Coordinator Edit & Resubmit Expense Modal -->
+<div class="cf-modal-backdrop" id="resubmit-expense-modal" role="dialog" aria-modal="true">
+  <div class="cf-modal">
+    <form method="post" id="cf-resubmit-expense-form" action="" enctype="multipart/form-data" data-loading="Resubmitting…">
+      <input type="hidden" name="next" value="expenses">
+      <div class="cf-modal-header">
+        <div>
+          <span class="cf-eyebrow">Coordinator Correction</span>
+          <h2>Edit &amp; Resubmit Expense</h2>
+          <p>Update the expense details and optionally upload a corrected receipt file.</p>
+        </div>
+        <button type="button" class="cf-modal-close" data-close-modal="resubmit-expense-modal" aria-label="Close">×</button>
+      </div>
+      <div class="cf-modal-body">
+        <div class="cf-form-grid">
+          <div class="cf-field">
+            <label>Expense name *</label>
+            <input name="expense_name" type="text" class="cf-input" required>
+          </div>
+          <div class="cf-field">
+            <label>Category *</label>
+            <input name="category" type="text" class="cf-input" required>
+          </div>
+          <div class="cf-field">
+            <label>Expense amount (₹) *</label>
+            <input name="amount" type="number" min="0.01" step="0.01" class="cf-input" required>
+          </div>
+          <div class="cf-field">
+            <label>Expense date *</label>
+            <input name="expense_date" type="date" max="{{ today_iso }}" class="cf-input" required>
+          </div>
+          <div class="cf-field">
+            <label>Vendor name *</label>
+            <input name="vendor_name" type="text" class="cf-input" required>
+          </div>
+          <div class="cf-field">
+            <label>Receipt number *</label>
+            <input name="receipt_number" type="text" class="cf-input" required>
+          </div>
+          <div class="cf-field">
+            <label>Receipt total (₹) *</label>
+            <input name="receipt_amount" type="number" min="0.01" step="0.01" class="cf-input" required>
+          </div>
+          <div class="cf-field">
+            <label>Replace receipt file (optional)</label>
+            <input name="receipt_file" type="file" accept=".pdf,.jpg,.jpeg,.png,.webp" class="cf-input">
+          </div>
+          <div class="cf-field is-wide">
+            <label>Description</label>
+            <textarea name="description" class="cf-textarea"></textarea>
+          </div>
+        </div>
+      </div>
+      <div class="cf-modal-footer">
+        <button type="button" class="cf-btn cf-btn-secondary" data-close-modal="resubmit-expense-modal">Cancel</button>
+        <button type="submit" class="cf-btn cf-btn-primary">Resubmit for Verification →</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

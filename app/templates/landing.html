@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ClubFlow · Maximize Your Club Efficiency</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/landing.css') }}">
+</head>
+<body class="cf-landing-body" id="top">
+  <!-- Twinkling Stars Background -->
+  <div class="cf-stars" aria-hidden="true">
+    <span class="cf-star s1">✦</span>
+    <span class="cf-star s2">·</span>
+    <span class="cf-star s3">✦</span>
+    <span class="cf-star s4">·</span>
+    <span class="cf-star s5">✦</span>
+    <span class="cf-star s6">·</span>
+    <span class="cf-star s7">✦</span>
+    <span class="cf-star s8">·</span>
+    <span class="cf-star s9">✦</span>
+  </div>
+
+  <main class="cf-landing-shell">
+    <!-- Glassmorphism Hero Frame -->
+    <section class="cf-hero-frame" aria-labelledby="cf-hero-title">
+      <header class="cf-land-nav">
+        <a href="#top" class="cf-land-brand" aria-label="ClubFlow home">
+          <span class="cf-blob-mini" aria-hidden="true"></span>
+          <span>ClubFlow</span>
+        </a>
+
+        <nav class="cf-nav-pill" id="cf-nav-pill" aria-label="Main navigation">
+          <a href="#overview">Overview</a>
+          <a href="#features">Features</a>
+          <a href="#workflow">Workflow</a>
+          <a href="#support">Support</a>
+        </nav>
+
+        <div class="cf-nav-actions">
+          <a href="{{ url_for('auth.login') }}" class="cf-login-link">Login</a>
+          <a href="{{ url_for('auth.login') }}" class="cf-pill-btn cf-pill-primary cf-pill-btn-sm">Get Started</a>
+        </div>
+
+        <button type="button" class="cf-hamburger" id="cf-land-hamburger" aria-label="Open navigation" aria-expanded="false">
+          <span></span><span></span><span></span>
+        </button>
+      </header>
+
+      <div class="cf-mobile-drawer" id="cf-land-drawer">
+        <a href="#overview">Overview</a>
+        <a href="#features">Features</a>
+        <a href="#workflow">Workflow</a>
+        <a href="#support">Support</a>
+        <a href="{{ url_for('auth.login') }}">Login</a>
+        <a href="{{ url_for('auth.login') }}" class="cf-pill-btn cf-pill-primary">Get Started</a>
+      </div>
+
+      <div class="cf-hero-center">
+        <!-- Glossy 3D Logo + Concentric Rings -->
+        <div class="cf-orbit-stage" aria-hidden="true">
+          <div class="cf-ring r1"></div>
+          <div class="cf-ring r2"></div>
+          <div class="cf-ring r3"></div>
+          <div class="cf-logo-glow"></div>
+          <div class="cf-hero-blob">
+            <div class="cf-hero-opening">
+              <div class="cf-hero-dome"></div>
+            </div>
+          </div>
+        </div>
+
+        <h1 class="cf-hero-title" id="cf-hero-title">
+          Maximize your efficiency with ClubFlow
+        </h1>
+        <p class="cf-hero-subtext">
+          With powerful features designed to boost efficiency and streamline club budget approvals and receipt audits, ClubFlow is the key to unlocking your team's full potential.
+        </p>
+
+        <div class="cf-hero-cta">
+          <a href="{{ url_for('auth.login') }}" class="cf-pill-btn cf-pill-primary">Get Started</a>
+          <a href="#workflow" class="cf-pill-btn cf-pill-secondary">Workflow</a>
+        </div>
+
+        <!-- Club / Organization Logo Strip (Marquee on mobile) -->
+        <div class="cf-logo-strip-wrap" id="overview" aria-label="Trusted by student clubs">
+          <div class="cf-logo-strip">
+            <span class="cf-club-mark">Tech Innovators</span>
+            <span class="cf-club-mark">Cultural Arts</span>
+            <span class="cf-club-mark">Robotics Guild</span>
+            <span class="cf-club-mark">Design Collective</span>
+            <span class="cf-club-mark">Debate Society</span>
+            <span class="cf-club-mark">Finance Forum</span>
+            <span class="cf-club-mark">Sports Council</span>
+            <!-- Duplicate set for seamless mobile marquee -->
+            <span class="cf-club-mark" aria-hidden="true">Tech Innovators</span>
+            <span class="cf-club-mark" aria-hidden="true">Cultural Arts</span>
+            <span class="cf-club-mark" aria-hidden="true">Robotics Guild</span>
+            <span class="cf-club-mark" aria-hidden="true">Design Collective</span>
+          </div>
+        </div>
+
+        <!-- Peeking Dashboard Mockup -->
+        <div class="cf-mockup-peek" aria-hidden="true">
+          <div class="cf-mockup-bar">
+            <div class="cf-mockup-dots"><i></i><i></i><i></i></div>
+            <div class="cf-mockup-url">clubflow.local / overview</div>
+            <div style="width: 36px;"></div>
+          </div>
+          <div class="cf-mockup-grid">
+            <div class="cf-mockup-stat">
+              <span>Role-Scoped Approvals</span>
+              <strong>3-Tier Control</strong>
+            </div>
+            <div class="cf-mockup-stat">
+              <span>Receipt Verification</span>
+              <strong>SHA-256 Audited</strong>
+            </div>
+            <div class="cf-mockup-stat">
+              <span>Club Isolation</span>
+              <strong>100% Protected</strong>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Features Section -->
+    <section class="cf-land-section" id="features">
+      <span class="cf-land-kicker">Built for Campus Finance</span>
+      <h2>Every rupee, receipt, and approval in one place.</h2>
+      <div class="cf-features-grid">
+        <article class="cf-feature-card">
+          <div class="cf-feature-icon">▤</div>
+          <h3>Itemized Budget Requests</h3>
+          <p>Coordinators build itemized event budgets with optional vendor quotations and automatic total calculation.</p>
+        </article>
+        <article class="cf-feature-card">
+          <div class="cf-feature-icon">✓</div>
+          <h3>Checker &amp; Faculty Sign-Off</h3>
+          <p>Sub-Coordinators verify submissions and forward to Faculty, who can propose line-item changes or approve.</p>
+        </article>
+        <article class="cf-feature-card">
+          <div class="cf-feature-icon">▧</div>
+          <h3>Receipt Audit Controls</h3>
+          <p>Validates PDF/image signatures, 10 MB limits, amount matching, future dates, remaining budget, and duplicate hashes.</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- Workflow Section -->
+    <section class="cf-land-section" id="workflow">
+      <span class="cf-land-kicker">4-Step Lifecycle</span>
+      <h2>Raise → Verify → Approve → Audit</h2>
+      <div class="cf-hero-cta" style="margin-top: 22px;">
+        <a href="{{ url_for('auth.login') }}" class="cf-pill-btn cf-pill-primary">Sign in to ClubFlow →</a>
+      </div>
+    </section>
+
+    <footer class="cf-land-footer" id="support">
+      <span><strong>ClubFlow</strong> · College Club Finance Workspace</span>
+      <span><a href="{{ url_for('auth.login') }}">Login</a> · <a href="#top">Back to top ↑</a></span>
+    </footer>
+  </main>
+
+  <script src="{{ url_for('static', filename='js/landing.js') }}"></script>
+</body>
+</html>

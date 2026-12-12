@@ -1,0 +1,215 @@
+{% extends "base.html" %}
+{% block title %}Overview{% endblock %}
+{% block breadcrumb %}Overview{% endblock %}
+
+{% block content %}
+<section class="cf-page-heading">
+  <div>
+    <span class="cf-eyebrow">{{ current_user.role }} Workspace · {{ current_user.club }}</span>
+    <h1>{{ heading }}</h1>
+    <p>{{ summary }}</p>
+  </div>
+  <div class="cf-actions-row">
+    <a href="{{ url_for('budgets.list_requests') }}" class="cf-btn cf-btn-secondary">View requests ↗</a>
+    {% if current_user.role == 'Coordinator' %}
+      <a href="{{ url_for('budgets.list_requests', new='1') }}" class="cf-btn cf-btn-primary">＋ New Request</a>
+    {% endif %}
+  </div>
+</section>
+
+<div class="cf-stat-grid">
+  {% if current_user.role == 'Coordinator' %}
+    <article class="cf-stat-card is-highlight">
+      <div class="cf-stat-top"><span>My Requests</span><span>▤</span></div>
+      <div class="cf-stat-value">{{ stats.total_requests }}</div>
+      <small>Submitted budget requests</small>
+    </article>
+    <article class="cf-stat-card">
+      <div class="cf-stat-top"><span>Pending Verification</span><span>◷</span></div>
+      <div class="cf-stat-value">{{ stats.pending_sub }}</div>
+      <small>With Sub-Coordinator</small>
+    </article>
+    <article class="cf-stat-card">
+      <div class="cf-stat-top"><span>Needs Revision</span><span>↻</span></div>
+      <div class="cf-stat-value">{{ stats.changes_proposed }}</div>
+      <small>Changes or corrections requested</small>
+    </article>
+    <article class="cf-stat-card">
+      <div class="cf-stat-top"><span>Total Requested</span><span>₹</span></div>
+      <div class="cf-stat-value">{{ stats.total_requested | currency }}</div>
+      <small>Across your requests</small>
+    </article>
+  {% elif current_user.role == 'Sub-Coordinator' %}
+    <article class="cf-stat-card is-highlight">
+      <div class="cf-stat-top"><span>Awaiting Verification</span><span>◷</span></div>
+      <div class="cf-stat-value">{{ stats.pending_sub }}</div>
+      <small>Needs your review</small>
+    </article>
+    <article class="cf-stat-card">
+      <div class="cf-stat-top"><span>Pending Receipts</span><span>▧</span></div>
+      <div class="cf-stat-value">{{ stats.pending_expenses }}</div>
+      <small>Uploaded receipts to audit</small>
+    </article>
+    <article class="cf-stat-card">
+      <div class="cf-stat-top"><span>Forwarded to Faculty</span><span>→</span></div>
+      <div class="cf-stat-value">{{ stats.pending_faculty }}</div>
+      <small>Awaiting final approval</small>
+    </article>
+    <article class="cf-stat-card">
+      <div class="cf-stat-top"><span>Approved Budgets</span><span>✓</span></div>
+      <div class="cf-stat-value">{{ stats.approved }}</div>
+      <small>Unlocked for expenses</small>
+    </article>
+  {% else %}
+    <article class="cf-stat-card is-highlight">
+      <div class="cf-stat-top"><span>Awaiting Approval</span><span>◷</span></div>
+      <div class="cf-stat-value">{{ stats.pending_faculty }}</div>
+      <small>Verified by Sub-Coordinator</small>
+    </article>
+    <article class="cf-stat-card">
+      <div class="cf-stat-top"><span>Approved Budgets</span><span>✓</span></div>
+      <div class="cf-stat-value">{{ stats.approved }}</div>
+      <small>Finalized allocations</small>
+    </article>
+    <article class="cf-stat-card">
+      <div class="cf-stat-top"><span>Verified Receipts</span><span>▧</span></div>
+      <div class="cf-stat-value">{{ stats.verified_expenses }}</div>
+      <small>Out of {{ stats.expense_count }} total</small>
+    </article>
+    <article class="cf-stat-card">
+      <div class="cf-stat-top"><span>Total Requested</span><span>₹</span></div>
+      <div class="cf-stat-value">{{ stats.total_requested | currency }}</div>
+      <small>{{ current_user.club }}</small>
+    </article>
+  {% endif %}
+</div>
+
+<div class="cf-grid-main-side">
+  <article class="cf-card">
+    <div class="cf-section-head">
+      <div>
+        <span class="cf-eyebrow">Approval Flow</span>
+        <h3>ClubFlow Request Lifecycle</h3>
+      </div>
+      <span class="cf-badge-chip">4 steps</span>
+    </div>
+    <p style="color: var(--cf-muted); font-size: 13px;">
+      Every rupee is traceable from initial Coordinator proposal through Sub-Coordinator verification, Faculty approval, and receipt audit.
+    </p>
+    <div class="cf-workflow-line">
+      <div class="cf-workflow-step is-done">
+        <b>01</b>
+        <span>Raise</span>
+        <small>Coordinator</small>
+      </div>
+      <i class="is-done"></i>
+      <div class="cf-workflow-step is-done">
+        <b>02</b>
+        <span>Verify</span>
+        <small>Sub-Coordinator</small>
+      </div>
+      <i class="is-done"></i>
+      <div class="cf-workflow-step is-current">
+        <b>03</b>
+        <span>Approve</span>
+        <small>Faculty</small>
+      </div>
+      <i></i>
+      <div class="cf-workflow-step">
+        <b>04</b>
+        <span>Audit</span>
+        <small>Receipts</small>
+      </div>
+    </div>
+  </article>
+
+  <article class="cf-card">
+    <div class="cf-section-head">
+      <div>
+        <span class="cf-eyebrow">Quick Access</span>
+        <h3>Control Signals</h3>
+      </div>
+      <span class="cf-badge-chip is-green">Live</span>
+    </div>
+    <div class="cf-signal-list">
+      <a href="{{ url_for('budgets.list_requests') }}" class="cf-signal-item">
+        <span class="cf-signal-icon">▤</span>
+        <div>
+          <strong>Budget Requests ({{ stats.total_requests }})</strong>
+          <small>Inspect club-scoped requests and approvals.</small>
+        </div>
+      </a>
+      <a href="{{ url_for('expenses.list_expenses') }}" class="cf-signal-item">
+        <span class="cf-signal-icon">▧</span>
+        <div>
+          <strong>Expense Receipts ({{ stats.expense_count }})</strong>
+          <small>{{ stats.pending_expenses }} pending verification · {{ stats.verified_expenses }} verified.</small>
+        </div>
+      </a>
+      <a href="{{ url_for('auth.profile') }}" class="cf-signal-item">
+        <span class="cf-signal-icon">◎</span>
+        <div>
+          <strong>Access Scope</strong>
+          <small>{{ current_user.role }} · {{ current_user.club }}</small>
+        </div>
+      </a>
+    </div>
+  </article>
+</div>
+
+<article class="cf-card">
+  <div class="cf-section-head">
+    <div>
+      <span class="cf-eyebrow">Recent Activity</span>
+      <h3>Recent Budget Requests</h3>
+    </div>
+    <a href="{{ url_for('budgets.list_requests') }}" class="cf-link-btn">View all →</a>
+  </div>
+
+  {% if recent_requests %}
+    <div class="cf-table-wrap">
+      <table class="cf-table">
+        <thead>
+          <tr>
+            <th>Event</th>
+            <th>Raised By</th>
+            <th>Status</th>
+            <th class="cf-text-right">Total</th>
+            <th>Updated</th>
+            <th class="cf-text-right">Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for req in recent_requests %}
+          <tr>
+            <td><strong>{{ req.event_name }}</strong></td>
+            <td>{{ req.creator.name if req.creator else 'Unknown' }}</td>
+            <td><span class="cf-status {{ req.status | status_slug }}">{{ req.status }}</span></td>
+            <td class="cf-text-right"><strong>{{ req.total_amount | currency }}</strong></td>
+            <td style="color: var(--cf-muted);">{{ req.updated_at | fmt_dt }}</td>
+            <td class="cf-text-right">
+              <a href="{{ url_for('budgets.detail', request_id=req.id) }}" class="cf-btn cf-btn-secondary cf-btn-sm">Open →</a>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="cf-empty">
+      <div class="cf-empty-icon">▤</div>
+      <h3>No budget requests yet</h3>
+      <p>
+        {% if current_user.role == 'Coordinator' %}
+          Create your first itemized budget request to begin the ClubFlow approval workflow.
+        {% else %}
+          Requests submitted within {{ current_user.club }} will appear here once they reach your queue.
+        {% endif %}
+      </p>
+      {% if current_user.role == 'Coordinator' %}
+        <a href="{{ url_for('budgets.list_requests', new='1') }}" class="cf-btn cf-btn-primary">Create Budget Request →</a>
+      {% endif %}
+    </div>
+  {% endif %}
+</article>
+{% endblock %}

@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}ClubFlow{% endblock %} · College Finance Workspace</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/clubflow.css') }}">
+</head>
+<body>
+  <div class="cf-app">
+    <aside class="cf-sidebar" id="cf-sidebar">
+      <a href="{{ url_for('dashboard.overview') }}" class="cf-brand">
+        <div class="cf-blob-mini" aria-hidden="true"></div>
+        <div>
+          <strong>ClubFlow</strong>
+          <span>College Finance OS</span>
+        </div>
+      </a>
+
+      <div class="cf-club-card">
+        <div class="cf-club-icon">✦</div>
+        <div>
+          <span>Assigned club</span>
+          <strong>{{ current_user.club }}</strong>
+        </div>
+      </div>
+
+      <div class="cf-nav-label">Workspace</div>
+      <nav class="cf-nav" aria-label="Primary navigation">
+        <a href="{{ url_for('dashboard.overview') }}"
+           class="cf-nav-link {% if request.endpoint == 'dashboard.overview' %}is-active{% endif %}">
+          <span class="cf-nav-icon">⌂</span>
+          <span>Overview</span>
+        </a>
+        <a href="{{ url_for('budgets.list_requests') }}"
+           class="cf-nav-link {% if request.endpoint and request.endpoint.startswith('budgets.') %}is-active{% endif %}">
+          <span class="cf-nav-icon">▤</span>
+          <span>Budget Requests</span>
+        </a>
+        <a href="{{ url_for('expenses.list_expenses') }}"
+           class="cf-nav-link {% if request.endpoint and request.endpoint.startswith('expenses.') %}is-active{% endif %}">
+          <span class="cf-nav-icon">▧</span>
+          <span>Expense Receipts</span>
+        </a>
+        <a href="{{ url_for('auth.profile') }}"
+           class="cf-nav-link {% if request.endpoint == 'auth.profile' %}is-active{% endif %}">
+          <span class="cf-nav-icon">◎</span>
+          <span>Profile</span>
+        </a>
+      </nav>
+
+      <div class="cf-side-note">
+        <span class="cf-side-note-icon">✓</span>
+        <div>
+          <strong>Audit Protected</strong>
+          <small>Every approval, change, and receipt check is logged permanently.</small>
+        </div>
+      </div>
+
+      <div class="cf-sidebar-footer">
+        <div class="cf-sidebar-user">
+          <div class="cf-avatar">{{ current_user.initials }}</div>
+          <div class="cf-sidebar-user-copy">
+            <strong>{{ current_user.name }}</strong>
+            <span>{{ current_user.role }}</span>
+          </div>
+          <button type="button" class="cf-sidebar-logout" data-open-modal="logout-modal">Sign out</button>
+        </div>
+      </div>
+    </aside>
+
+    <main class="cf-main">
+      <header class="cf-topbar">
+        <div class="cf-topbar-left">
+          <button type="button" class="cf-mobile-menu-btn" id="cf-mobile-menu-btn" aria-label="Toggle menu">☰</button>
+          <div class="cf-breadcrumb">
+            <span>ClubFlow</span>
+            <i>/</i>
+            <strong>{% block breadcrumb %}Overview{% endblock %}</strong>
+          </div>
+        </div>
+        <div class="cf-topbar-actions">
+          <div class="cf-live-chip"><span></span> {{ current_user.role }} · {{ current_user.club }}</div>
+          <button type="button" class="cf-user-menu-btn" id="cf-user-menu-btn">
+            <span class="cf-avatar">{{ current_user.initials }}</span>
+            <span>
+              <strong>{{ current_user.name }}</strong>
+              <small>{{ current_user.role }}</small>
+            </span>
+          </button>
+          <div class="cf-dropdown" id="cf-user-dropdown">
+            <span class="cf-dropdown-label">Signed in as</span>
+            <strong>{{ current_user.name }}</strong>
+            <small>{{ current_user.email }}</small>
+            <small>{{ current_user.role }} · {{ current_user.club }}</small>
+            <div class="cf-dropdown-actions">
+              <a href="{{ url_for('auth.profile') }}" class="cf-btn cf-btn-secondary cf-btn-sm">View Profile</a>
+              <button type="button" class="cf-btn cf-btn-danger cf-btn-sm" data-open-modal="logout-modal">Sign out</button>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <div class="cf-content">
+        {% block content %}{% endblock %}
+      </div>
+    </main>
+  </div>
+
+  <!-- Logout Confirmation Modal -->
+  <div class="cf-modal-backdrop" id="logout-modal" role="dialog" aria-modal="true" aria-labelledby="logout-title">
+    <div class="cf-modal cf-modal-sm">
+      <div class="cf-modal-header">
+        <div>
+          <span class="cf-eyebrow">Session</span>
+          <h2 id="logout-title">Sign out of ClubFlow?</h2>
+          <p>Your active session will end and you will return to the login screen.</p>
+        </div>
+        <button type="button" class="cf-modal-close" data-close-modal="logout-modal" aria-label="Close">×</button>
+      </div>
+      <div class="cf-modal-footer">
+        <button type="button" class="cf-btn cf-btn-secondary" data-close-modal="logout-modal">Cancel</button>
+        <form method="post" action="{{ url_for('auth.logout') }}">
+          <button type="submit" class="cf-btn cf-btn-danger">Sign out</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notifications -->
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      <div class="cf-toast-stack" role="status" aria-live="polite">
+        {% for category, message in messages %}
+          <div class="cf-toast is-{{ category }}">
+            <span>{{ message }}</span>
+            <button type="button" aria-label="Dismiss">×</button>
+          </div>
+        {% endfor %}
+      </div>
+    {% endif %}
+  {% endwith %}
+
+  <script src="{{ url_for('static', filename='js/clubflow.js') }}"></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

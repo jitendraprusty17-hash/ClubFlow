@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% block title %}Profile{% endblock %}
+{% block breadcrumb %}Profile{% endblock %}
+
+{% block content %}
+<section class="cf-page-heading">
+  <div>
+    <span class="cf-eyebrow">Identity &amp; Access</span>
+    <h1>Access Profile</h1>
+    <p>Your assigned role and club determine which budget requests, receipts, and workflow actions are available to you.</p>
+  </div>
+</section>
+
+<article class="cf-card" style="display: flex; align-items: center; gap: 20px; flex-wrap: wrap; margin-bottom: 18px;">
+  <div class="cf-avatar cf-avatar-lg">{{ user.initials }}</div>
+  <div style="flex: 1; min-width: 220px;">
+    <span class="cf-eyebrow">Current Session</span>
+    <h2 style="font-size: 22px;">{{ user.name }}</h2>
+    <p style="color: var(--cf-muted); font-size: 13px; margin-top: 4px;">
+      <strong>{{ user.role }}</strong> · {{ user.club }} · {{ user.email }}
+    </p>
+    <p style="color: var(--cf-faint); font-size: 12px; margin-top: 4px;">
+      Username: <code>{{ user.username }}</code> · Last login: {{ user.last_login | fmt_dt }}
+    </p>
+  </div>
+  <button type="button" class="cf-btn cf-btn-danger" data-open-modal="logout-modal">Sign out</button>
+</article>
+
+<div class="cf-grid-2">
+  <article class="cf-card">
+    <span class="cf-eyebrow">Role Permissions</span>
+    <h3 style="margin-bottom: 12px;">Least-Privilege Access</h3>
+    <div class="cf-permission-row">
+      <span>Create &amp; revise budget requests</span>
+      <strong>{% if user.role == 'Coordinator' %}Allowed{% else %}Restricted{% endif %}</strong>
+    </div>
+    <div class="cf-permission-row">
+      <span>Verify / return requests &amp; receipts</span>
+      <strong>{% if user.role == 'Sub-Coordinator' %}Allowed{% else %}Restricted{% endif %}</strong>
+    </div>
+    <div class="cf-permission-row">
+      <span>Propose changes &amp; approve budgets</span>
+      <strong>{% if user.role == 'Faculty' %}Allowed{% else %}Restricted{% endif %}</strong>
+    </div>
+    <div class="cf-permission-row">
+      <span>Record expenses &amp; upload receipts</span>
+      <strong>{% if user.role == 'Coordinator' %}Allowed{% else %}View Only{% endif %}</strong>
+    </div>
+    <div class="cf-permission-row">
+      <span>Self-approval / self-verification</span>
+      <strong style="color: var(--cf-red);">Always Blocked</strong>
+    </div>
+  </article>
+
+  <article class="cf-card">
+    <span class="cf-eyebrow">Club Scope</span>
+    <h3 style="margin-bottom: 12px;">{{ user.club }}</h3>
+    <p style="color: var(--cf-muted); font-size: 13px; margin-bottom: 16px;">
+      Access is strictly isolated by club. Users cannot inspect or act on another club's budget requests, vendor quotations, or uploaded receipts.
+    </p>
+    <div class="cf-permission-row">
+      <span>Account status</span>
+      <span class="cf-status status-approved">Active</span>
+    </div>
+    <div class="cf-permission-row">
+      <span>Audit trail</span>
+      <span class="cf-badge-chip is-green">Immutable &amp; Read-Only</span>
+    </div>
+    <div class="cf-permission-row">
+      <span>Signed up</span>
+      <strong>{{ user.signed_up | fmt_dt }}</strong>
+    </div>
+  </article>
+</div>
+{% endblock %}

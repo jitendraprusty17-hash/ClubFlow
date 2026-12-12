@@ -1,0 +1,464 @@
+{% extends "base.html" %}
+{% block title %}{{ req.event_name }}{% endblock %}
+{% block breadcrumb %}Request #{{ req.id }}{% endblock %}
+
+{% block content %}
+<div style="margin-bottom: 14px;">
+  <a href="{{ url_for('budgets.list_requests') }}" class="cf-link-btn">← Back to Budget Requests</a>
+</div>
+
+<section class="cf-page-heading">
+  <div>
+    <span class="cf-eyebrow">Request #{{ req.id }} · {{ req.club }}</span>
+    <h1>{{ req.event_name }}</h1>
+    <p>Raised by <strong>{{ req.creator.name if req.creator else 'Unknown' }}</strong> on {{ req.created_at | fmt_dt }}</p>
+  </div>
+  <span class="cf-status {{ req.status | status_slug }}" style="font-size: 13px; padding: 7px 14px;">
+    {{ req.status }}
+  </span>
+</section>
+
+<!-- Summary Strip -->
+<div class="cf-summary-strip">
+  <div class="cf-card">
+    <span class="cf-summary-label">Total Requested</span>
+    <strong style="font-size: 22px; color: var(--cf-primary);">{{ req.total_amount | currency }}</strong>
+  </div>
+  <div class="cf-card">
+    <span class="cf-summary-label">Spent (Active)</span>
+    <strong style="font-size: 22px; color: var(--cf-navy);">{{ req.spent_amount | currency }}</strong>
+  </div>
+  <div class="cf-card">
+    <span class="cf-summary-label">Remaining Budget</span>
+    <strong style="font-size: 22px; color: var(--cf-green);">{{ req.remaining_budget | currency }}</strong>
+  </div>
+  <div class="cf-card">
+    <span class="cf-summary-label">Last Updated</span>
+    <strong style="font-size: 14px; color: var(--cf-navy);">{{ req.updated_at | fmt_dt }}</strong>
+  </div>
+</div>
+
+<!-- Description & Workflow Timeline -->
+<div class="cf-card" style="margin-bottom: 18px;">
+  <div class="cf-section-head" style="margin-bottom: 10px;">
+    <div>
+      <span class="cf-eyebrow">Overview &amp; Timeline</span>
+      <h3>Description</h3>
+    </div>
+    <span class="cf-badge-chip">{{ req.status }}</span>
+  </div>
+  <p style="color: var(--cf-text); font-size: 14px;">{{ req.description or 'No description provided.' }}</p>
+
+  {% set s = req.status %}
+  <div class="cf-workflow-line">
+    <div class="cf-workflow-step is-done">
+      <b>01</b><span>Raised</span><small>Coordinator</small>
+    </div>
+    <i class="is-done"></i>
+    <div class="cf-workflow-step {% if s in ['Pending Faculty', 'Changes Proposed', 'Approved'] %}is-done{% elif s == 'Pending Sub-Coordinator' %}is-current{% endif %}">
+      <b>02</b><span>Verified</span><small>Sub-Coordinator</small>
+    </div>
+    <i class="{% if s in ['Pending Faculty', 'Approved'] %}is-done{% endif %}"></i>
+    <div class="cf-workflow-step {% if s == 'Approved' %}is-done{% elif s in ['Pending Faculty', 'Changes Proposed', 'Correction Required'] %}is-current{% endif %}">
+      <b>03</b><span>Decision</span><small>Faculty</small>
+    </div>
+    <i class="{% if s == 'Approved' %}is-done{% endif %}"></i>
+    <div class="cf-workflow-step {% if s == 'Approved' %}is-done{% endif %}">
+      <b>04</b><span>Approved</span><small>Expenses Open</small>
+    </div>
+  </div>
+
+  {% if req.faculty_remarks %}
+    <div class="cf-remarks-box">
+      <strong style="display: block; font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 4px;">
+        Latest Review / Faculty Remarks
+      </strong>
+      {{ req.faculty_remarks }}
+    </div>
+  {% endif %}
+</div>
+
+<!-- Itemized Budget -->
+<article class="cf-card" style="margin-bottom: 18px;">
+  <div class="cf-section-head">
+    <div>
+      <span class="cf-eyebrow">Financial Detail</span>
+      <h3>Itemized Budget</h3>
+    </div>
+    <span class="cf-badge-chip">{{ req.items | length }} item{{ '' if (req.items | length) == 1 else 's' }}</span>
+  </div>
+  <div class="cf-table-wrap">
+    <table class="cf-table">
+      <thead>
+        <tr>
+          <th>Line Item</th>
+          <th class="cf-text-right">Requested Amount</th>
+          <th class="cf-text-right">Faculty Proposed</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in req.items %}
+        <tr>
+          <td><strong>{{ item.item_name }}</strong></td>
+          <td class="cf-text-right">{{ item.requested_amount | currency }}</td>
+          <td class="cf-text-right">
+            {% if item.proposed_amount is not none %}
+              <strong style="color: var(--cf-purple);">{{ item.proposed_amount | currency }}</strong>
+            {% else %}
+              <span style="color: var(--cf-faint);">—</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+        <tr style="background: var(--cf-surface-soft);">
+          <td><strong>Total</strong></td>
+          <td class="cf-text-right"><strong>{{ req.total_amount | currency }}</strong></td>
+          <td class="cf-text-right">—</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</article>
+
+<!-- Vendor Quotations (if any) -->
+{% if req.vendor_quotations %}
+<article class="cf-card" style="margin-bottom: 18px;">
+  <div class="cf-section-head">
+    <div>
+      <span class="cf-eyebrow">Vendor Comparison</span>
+      <h3>Vendor Quotations</h3>
+    </div>
+    {% if req.selected_vendor_name %}
+      <span class="cf-badge-chip is-green">Selected: {{ req.selected_vendor_name }}</span>
+    {% elif can_faculty_act %}
+      <span class="cf-badge-chip">Selection required before approval</span>
+    {% endif %}
+  </div>
+  <div class="cf-vendor-grid">
+    {% for q in req.vendor_quotations %}
+    <div class="cf-vendor-card {% if req.selected_vendor_quotation_id == q.id %}is-selected{% endif %}">
+      <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 10px;">
+        <div>
+          {% if lowest_quote is not none and q.quoted_amount == lowest_quote %}
+            <span class="cf-eyebrow" style="color: var(--cf-green); margin-bottom: 2px;">Lowest quote</span>
+          {% endif %}
+          <h4>{{ q.vendor_name }}</h4>
+        </div>
+        <strong style="font-size: 16px; color: var(--cf-navy);">{{ q.quoted_amount | currency }}</strong>
+      </div>
+      <p style="font-size: 12px; color: var(--cf-muted);">{{ q.vendor_record or 'No past record remarks provided.' }}</p>
+      {% if can_faculty_act %}
+        <form method="post" action="{{ url_for('budgets.select_vendor', request_id=req.id, quotation_id=q.id) }}">
+          <button type="submit" class="cf-btn {% if req.selected_vendor_quotation_id == q.id %}cf-btn-success{% else %}cf-btn-secondary{% endif %} cf-btn-sm cf-btn-full"
+                  {% if req.selected_vendor_quotation_id == q.id %}disabled{% endif %}>
+            {% if req.selected_vendor_quotation_id == q.id %}✓ Selected Vendor{% else %}Select Vendor{% endif %}
+          </button>
+        </form>
+      {% elif req.selected_vendor_quotation_id == q.id %}
+        <span class="cf-status status-approved" style="width: fit-content;">✓ Selected by Faculty</span>
+      {% endif %}
+    </div>
+    {% endfor %}
+  </div>
+</article>
+{% endif %}
+
+<!-- ROLE ACTION PANELS -->
+
+{% if can_verify %}
+<article class="cf-card cf-action-panel is-amber" style="margin-bottom: 18px;">
+  <div class="cf-section-head">
+    <div>
+      <span class="cf-eyebrow">Sub-Coordinator Action</span>
+      <h3>Verify or Return Request</h3>
+    </div>
+  </div>
+  <div class="cf-grid-2" style="margin-bottom: 0;">
+    <form method="post" action="{{ url_for('budgets.verify_request', request_id=req.id) }}" data-loading="Forwarding…">
+      <div class="cf-field" style="margin-bottom: 12px;">
+        <label for="sub-verify-remarks">Verification notes (optional)</label>
+        <textarea id="sub-verify-remarks" name="remarks" class="cf-textarea" placeholder="Confirm itemized costs are accurate before forwarding to Faculty"></textarea>
+      </div>
+      <button type="submit" class="cf-btn cf-btn-success">✓ Verify &amp; Forward to Faculty</button>
+    </form>
+
+    <form method="post" action="{{ url_for('budgets.return_request', request_id=req.id) }}" data-loading="Returning…">
+      <div class="cf-field" style="margin-bottom: 12px;">
+        <label for="sub-return-remarks">Return reason for Coordinator (required)</label>
+        <textarea id="sub-return-remarks" name="remarks" class="cf-textarea" placeholder="Explain clearly what needs to be corrected" required></textarea>
+      </div>
+      <button type="submit" class="cf-btn cf-btn-danger">↩ Return for Correction</button>
+    </form>
+  </div>
+</article>
+{% endif %}
+
+{% if can_faculty_act %}
+<article class="cf-card cf-action-panel is-green" style="margin-bottom: 18px;">
+  <div class="cf-section-head">
+    <div>
+      <span class="cf-eyebrow">Faculty Action</span>
+      <h3>Approve Budget or Propose Changes</h3>
+    </div>
+  </div>
+  {% if requires_vendor %}
+    <div class="cf-auth-alert is-warning" style="margin-bottom: 14px;">
+      This request includes vendor quotations. Select a vendor above before clicking <strong>Approve Budget</strong>.
+    </div>
+  {% endif %}
+  <div class="cf-grid-2" style="margin-bottom: 0;">
+    <form method="post" action="{{ url_for('budgets.approve_request', request_id=req.id) }}" data-loading="Approving…">
+      <div class="cf-field" style="margin-bottom: 12px;">
+        <label for="faculty-approve-remarks">Approval remarks (optional)</label>
+        <textarea id="faculty-approve-remarks" name="remarks" class="cf-textarea" placeholder="Add optional notes for the approved allocation"></textarea>
+      </div>
+      <button type="submit" class="cf-btn cf-btn-success" {% if requires_vendor %}disabled{% endif %}>
+        ✓ Approve Budget
+      </button>
+    </form>
+
+    <div>
+      <p style="font-size: 13px; color: var(--cf-muted); margin-bottom: 12px;">
+        Need revisions? Propose item-level adjusted amounts with mandatory remarks. The Coordinator will revise and resubmit through Sub-Coordinator verification.
+      </p>
+      <button type="button" class="cf-btn cf-btn-secondary" data-open-modal="propose-changes-modal">
+        ↻ Propose Changes
+      </button>
+    </div>
+  </div>
+</article>
+
+<!-- Propose Changes Modal -->
+<div class="cf-modal-backdrop" id="propose-changes-modal" role="dialog" aria-modal="true" aria-labelledby="propose-title">
+  <div class="cf-modal">
+    <form method="post" action="{{ url_for('budgets.propose_changes', request_id=req.id) }}" data-loading="Sending proposal…">
+      <div class="cf-modal-header">
+        <div>
+          <span class="cf-eyebrow">Faculty Review</span>
+          <h2 id="propose-title">Propose Budget Changes</h2>
+          <p>Leave an item's proposed amount blank if no change is needed for that line item.</p>
+        </div>
+        <button type="button" class="cf-modal-close" data-close-modal="propose-changes-modal" aria-label="Close">×</button>
+      </div>
+      <div class="cf-modal-body">
+        <div class="cf-table-wrap" style="margin-bottom: 16px;">
+          <table class="cf-table">
+            <thead>
+              <tr>
+                <th>Line Item</th>
+                <th class="cf-text-right">Requested</th>
+                <th class="cf-text-right">Proposed Amount (₹)</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for item in req.items %}
+              <tr>
+                <td><strong>{{ item.item_name }}</strong></td>
+                <td class="cf-text-right">{{ item.requested_amount | currency }}</td>
+                <td style="width: 180px;">
+                  <input type="number" name="proposed_{{ item.id }}" class="cf-input" min="0.01" step="0.01"
+                         value="{{ item.proposed_amount if item.proposed_amount is not none else '' }}" placeholder="Optional">
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        <div class="cf-field">
+          <label for="faculty-change-remarks">Mandatory remarks *</label>
+          <textarea id="faculty-change-remarks" name="remarks" class="cf-textarea" placeholder="Explain why these changes are required" required></textarea>
+        </div>
+      </div>
+      <div class="cf-modal-footer">
+        <button type="button" class="cf-btn cf-btn-secondary" data-close-modal="propose-changes-modal">Cancel</button>
+        <button type="submit" class="cf-btn cf-btn-primary">Submit Proposed Changes</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endif %}
+
+{% if can_revise %}
+<article class="cf-card cf-action-panel is-purple" style="margin-bottom: 18px;">
+  <div class="cf-section-head">
+    <div>
+      <span class="cf-eyebrow">Coordinator Revision</span>
+      <h3>Edit &amp; Resubmit Request</h3>
+    </div>
+    <button type="button" class="cf-btn cf-btn-secondary cf-btn-sm" onclick="addBudgetItemRow('revision-budget-items', 'revision-budget-total')">＋ Add item</button>
+  </div>
+  <p style="font-size: 13px; color: var(--cf-muted); margin-bottom: 14px;">
+    Update line items based on feedback. Resubmitting sends this request back to Sub-Coordinator verification before Faculty approval.
+  </p>
+  <form method="post" action="{{ url_for('budgets.resubmit_request', request_id=req.id) }}" data-loading="Resubmitting…">
+    <div id="revision-budget-items" data-budget-items-container data-total-target="revision-budget-total">
+      {% for item in req.items %}
+      <div class="cf-dynamic-row">
+        <input type="hidden" name="item_id[]" value="{{ item.id }}">
+        <input type="text" class="cf-input" name="item_name[]" value="{{ item.item_name }}" required>
+        <input type="number" class="cf-input" name="item_amount[]" min="0.01" step="0.01"
+               value="{{ item.proposed_amount if item.proposed_amount is not none else item.requested_amount }}" required>
+        <button type="button" class="cf-remove-btn" aria-label="Remove item">×</button>
+      </div>
+      {% endfor %}
+    </div>
+    <div class="cf-total-bar">
+      <span style="font-weight: 600; color: var(--cf-navy);">Updated Total</span>
+      <strong id="revision-budget-total">{{ req.total_amount | currency }}</strong>
+    </div>
+    <div class="cf-field" style="margin-bottom: 14px;">
+      <label for="revision-note">Revision note (optional)</label>
+      <textarea id="revision-note" name="revision_note" class="cf-textarea" placeholder="Summarize what you adjusted"></textarea>
+    </div>
+    <button type="submit" class="cf-btn cf-btn-primary">Resubmit for Verification →</button>
+  </form>
+</article>
+{% endif %}
+
+<!-- Expenses Section -->
+<article class="cf-card" style="margin-bottom: 18px;">
+  <div class="cf-section-head">
+    <div>
+      <span class="cf-eyebrow">Expense &amp; Receipt Tracking</span>
+      <h3>Recorded Expenses</h3>
+    </div>
+    {% if can_add_expense %}
+      <button type="button" class="cf-btn cf-btn-primary cf-btn-sm" data-open-modal="add-expense-modal">＋ Record Expense &amp; Receipt</button>
+    {% endif %}
+  </div>
+
+  {% if req.expenses %}
+    <div class="cf-table-wrap">
+      <table class="cf-table">
+        <thead>
+          <tr>
+            <th>Expense</th>
+            <th>Category</th>
+            <th>Vendor / Receipt #</th>
+            <th>Date</th>
+            <th class="cf-text-right">Amount</th>
+            <th>Status</th>
+            <th class="cf-text-right">Receipt</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for exp in req.expenses %}
+          <tr>
+            <td>
+              <strong>{{ exp.expense_name }}</strong>
+              {% if exp.verification_remarks %}
+                <div style="font-size: 11px; color: var(--cf-amber); margin-top: 2px;">{{ exp.verification_remarks }}</div>
+              {% endif %}
+            </td>
+            <td>{{ exp.category }}</td>
+            <td>{{ exp.vendor_name }}<div style="font-size: 11px; color: var(--cf-muted);">{{ exp.receipt_number }}</div></td>
+            <td>{{ exp.expense_date | fmt_date }}</td>
+            <td class="cf-text-right"><strong>{{ exp.amount | currency }}</strong></td>
+            <td><span class="cf-status {{ exp.verification_status | status_slug }}">{{ exp.verification_status }}</span></td>
+            <td class="cf-text-right">
+              <a href="{{ url_for('expenses.download_receipt', expense_id=exp.id) }}" target="_blank" class="cf-btn cf-btn-secondary cf-btn-sm">View</a>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p style="font-size: 13px; color: var(--cf-muted);">
+      {% if req.status == 'Approved' %}
+        No expenses have been recorded against this approved budget yet.
+      {% else %}
+        Expense recording unlocks once this budget request is approved by Faculty.
+      {% endif %}
+    </p>
+  {% endif %}
+</article>
+
+{% if can_add_expense %}
+<!-- Add Expense & Receipt Modal -->
+<div class="cf-modal-backdrop" id="add-expense-modal" role="dialog" aria-modal="true" aria-labelledby="add-expense-title">
+  <div class="cf-modal">
+    <form method="post" action="{{ url_for('expenses.create_expense', request_id=req.id) }}" enctype="multipart/form-data" data-loading="Uploading receipt…">
+      <div class="cf-modal-header">
+        <div>
+          <span class="cf-eyebrow">Approved Budget · Remaining {{ req.remaining_budget | currency }}</span>
+          <h2 id="add-expense-title">Record Expense &amp; Receipt</h2>
+          <p>Validates file signature, 10 MB limit, amount match, future date, remaining budget, and duplicates.</p>
+        </div>
+        <button type="button" class="cf-modal-close" data-close-modal="add-expense-modal" aria-label="Close">×</button>
+      </div>
+      <div class="cf-modal-body">
+        <div class="cf-form-grid">
+          <div class="cf-field">
+            <label for="exp_name">Expense name *</label>
+            <input id="exp_name" name="expense_name" type="text" class="cf-input" placeholder="Stage decoration" required>
+          </div>
+          <div class="cf-field">
+            <label for="exp_cat">Category *</label>
+            <input id="exp_cat" name="category" type="text" class="cf-input" placeholder="Venue, Logistics, Catering" required>
+          </div>
+          <div class="cf-field">
+            <label for="exp_amt">Expense amount (₹) *</label>
+            <input id="exp_amt" name="amount" type="number" min="0.01" step="0.01" max="{{ '%.2f'|format(req.remaining_budget) }}" class="cf-input" required>
+          </div>
+          <div class="cf-field">
+            <label for="exp_date">Expense date *</label>
+            <input id="exp_date" name="expense_date" type="date" max="{{ today_iso }}" class="cf-input" required>
+          </div>
+          <div class="cf-field">
+            <label for="exp_vendor">Vendor name *</label>
+            <input id="exp_vendor" name="vendor_name" type="text" class="cf-input" placeholder="As shown on receipt" required>
+          </div>
+          <div class="cf-field">
+            <label for="exp_rnum">Receipt number *</label>
+            <input id="exp_rnum" name="receipt_number" type="text" class="cf-input" placeholder="INV-2026-001" required>
+          </div>
+          <div class="cf-field">
+            <label for="exp_ramt">Receipt total (₹) *</label>
+            <input id="exp_ramt" name="receipt_amount" type="number" min="0.01" step="0.01" class="cf-input" placeholder="Must match expense amount" required>
+          </div>
+          <div class="cf-field">
+            <label for="exp_file">Receipt file (PDF, JPG, JPEG, PNG, WEBP · max 10 MB) *</label>
+            <input id="exp_file" name="receipt_file" type="file" accept=".pdf,.jpg,.jpeg,.png,.webp" class="cf-input" required data-filename-target="exp-file-chosen">
+            <small id="exp-file-chosen" style="color: var(--cf-muted); font-size: 11px;">No file selected</small>
+          </div>
+          <div class="cf-field is-wide">
+            <label for="exp_desc">Description</label>
+            <textarea id="exp_desc" name="description" class="cf-textarea" placeholder="What was purchased?"></textarea>
+          </div>
+        </div>
+      </div>
+      <div class="cf-modal-footer">
+        <button type="button" class="cf-btn cf-btn-secondary" data-close-modal="add-expense-modal">Cancel</button>
+        <button type="submit" class="cf-btn cf-btn-primary">Upload &amp; Submit Receipt</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endif %}
+
+<!-- Immutable Audit Trail -->
+<article class="cf-card">
+  <div class="cf-section-head">
+    <div>
+      <span class="cf-eyebrow">Read-Only Record</span>
+      <h3>Activity &amp; Audit Trail</h3>
+    </div>
+    <span class="cf-badge-chip is-green">Immutable</span>
+  </div>
+  <div class="cf-audit-list">
+    {% for log in req.activity_logs %}
+    <div class="cf-audit-item">
+      <div class="cf-audit-dot">✓</div>
+      <div>
+        <strong>{{ log.action }}</strong>
+        <p>{{ log.actor.name if log.actor else 'Unknown' }} · {{ log.role }} · {{ log.timestamp | fmt_dt }}</p>
+        {% if log.remarks %}
+          <span class="cf-audit-remarks">{{ log.remarks }}</span>
+        {% endif %}
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</article>
+{% endblock %}
